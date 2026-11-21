@@ -32,6 +32,9 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
+button, a, [role="button"] { cursor: pointer; }
+button:disabled, [aria-disabled="true"] { cursor: not-allowed; }
+
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-montserrat), system-ui, sans-serif;
 }
@@ -42,5 +45,127 @@ h1, h2, h3, h4, h5, h6 {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+}
+
+/* A lightweight departure-to-Makkah sequence, available even without WebGL. */
+.hero-kaaba-photo {
+  opacity: 1;
+  transform: none;
+}
+
+.hero-kaaba-fallback { display: none; }
+.hero-journey-visual[data-photo-failed="true"] .hero-kaaba-fallback { display: block; }
+.hero-journey-visual[data-photo-failed="true"] .hero-kaaba-photo { display: none; }
+
+.hero-flight-scene {
+  opacity: 0;
+}
+
+.hero-plane {
+  animation: none;
+}
+
+.hero-step {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: max-content;
+  max-width: min(17rem, 76vw);
+  margin-bottom: .6rem;
+  color: #f3cc6b;
+  font-size: .65rem;
+  font-weight: 700;
+  letter-spacing: .2em;
+  text-transform: uppercase;
+  opacity: 0;
+  display: none;
+}
+
+.hero-journey-visual[data-journey="complete"] .hero-step-kaaba {
+  display: block;
+  opacity: 1;
+  transform: none;
+}
+
+.hero-journey-visual[data-journey="started"] .hero-kaaba-photo {
+  animation: hero-arrival-photo 8s ease-in-out both;
+}
+
+.hero-journey-visual[data-journey="started"] .hero-flight-scene {
+  animation: hero-flight-scene 8s ease-in-out both;
+}
+
+.hero-journey-visual[data-journey="started"] .hero-plane {
+  animation: hero-plane-takeoff 8s cubic-bezier(.42, 0, .2, 1) both;
+}
+
+.hero-journey-visual[data-journey="started"] .hero-step-boarding {
+  display: block;
+  animation: hero-label-boarding 8s linear both;
+}
+
+.hero-journey-visual[data-journey="started"] .hero-step-takeoff {
+  display: block;
+  animation: hero-label-takeoff 8s linear both;
+}
+
+.hero-journey-visual[data-journey="started"] .hero-step-kaaba {
+  display: block;
+  animation: hero-label-arrival 8s linear both;
+}
+
+@keyframes hero-arrival-photo {
+  0%, 8% { opacity: 1; transform: scale(1.04); }
+  18%, 46% { opacity: 0; transform: scale(1.1); }
+  68%, 100% { opacity: 1; transform: scale(1.02); }
+}
+
+@keyframes hero-flight-scene {
+  0%, 48% { opacity: 1; }
+  66%, 100% { opacity: 0; }
+}
+
+@keyframes hero-plane-takeoff {
+  0%, 18% { transform: translate3d(0, 0, 0) rotate(-12deg) scale(1); opacity: 1; }
+  60%, 100% { transform: translate3d(-145px, -220px, 0) rotate(-34deg) scale(.58); opacity: 0; }
+}
+
+@keyframes hero-label-boarding {
+  0%, 18% { opacity: 1; transform: translateY(0); }
+  24%, 100% { opacity: 0; transform: translateY(-8px); }
+}
+
+@keyframes hero-label-takeoff {
+  0%, 20% { opacity: 0; transform: translateY(8px); }
+  27%, 53% { opacity: 1; transform: translateY(0); }
+  60%, 100% { opacity: 0; transform: translateY(-8px); }
+}
+
+@keyframes hero-label-arrival {
+  0%, 55% { opacity: 0; transform: translateY(8px); }
+  64%, 100% { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-kaaba-photo {
+    opacity: 1;
+    transform: none;
+    animation: none;
+  }
+
+  .hero-flight-scene { display: none; }
+  .hero-step-boarding, .hero-step-takeoff { display: none !important; }
+  .hero-step-kaaba { display: block !important; opacity: 1; transform: none; animation: none; }
+
+  /* A direct click is an explicit request to play this short sequence. */
+  .hero-journey-visual[data-journey="started"] .hero-kaaba-photo { animation-duration: 8s !important; }
+  .hero-journey-visual[data-journey="started"] .hero-flight-scene { display: block !important; animation-duration: 8s !important; }
+  .hero-journey-visual[data-journey="started"] .hero-plane { animation-duration: 8s !important; }
+  .hero-journey-visual[data-journey="started"] .hero-step-boarding,
+  .hero-journey-visual[data-journey="started"] .hero-step-takeoff,
+  .hero-journey-visual[data-journey="started"] .hero-step-kaaba {
+    display: block !important;
+    animation-duration: 8s !important;
   }
 }

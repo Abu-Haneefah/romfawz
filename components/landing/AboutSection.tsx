@@ -53,6 +53,7 @@ export function AboutSection() {
             <Image
               src={siteMedia.landscape.src}
               alt={siteMedia.landscape.alt}
+              unoptimized
               fill
               sizes="(max-width: 1024px) 90vw, 44vw"
               className="object-cover"
@@ -67,6 +68,7 @@ export function AboutSection() {
               <Image
                 src={siteMedia.flight.src}
                 alt={siteMedia.flight.alt}
+                unoptimized
                 fill
                 sizes="(max-width: 640px) 38vw, 220px"
                 className="object-cover"

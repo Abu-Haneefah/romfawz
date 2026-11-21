@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight, Quote } from "lucide-react";
 import { useState } from "react";
 import { Container } from "@/components/ui/Container";
+import { Reveal } from "@/components/ui/Reveal";
 import { Section } from "@/components/ui/Section";
 
 const stories = [
@@ -18,7 +19,7 @@ export function TestimonialsSection() {
   return <Section id="testimonials" className="relative overflow-hidden bg-[#eee5d6] text-espresso">
     <div aria-hidden="true" className="absolute -right-20 -top-24 size-80 rounded-full border border-gold/25" />
     <Container className="relative grid items-center gap-12 lg:grid-cols-[0.8fr_1.2fr]">
-      <div className="max-w-md">
+      <Reveal className="max-w-md">
         <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald">Shared with permission</p>
         <h2 className="mt-4 font-heading text-4xl font-semibold sm:text-5xl">Every journey leaves a story.</h2>
         <p className="mt-5 text-base leading-7 text-cocoa/70">We value the experiences of the people who travel with us. Real stories will be added here with their permission.</p>
@@ -27,7 +28,8 @@ export function TestimonialsSection() {
           <button type="button" onClick={() => move(1)} aria-label="Next testimonial" className="grid size-11 place-items-center rounded-full border border-cocoa/25 text-cocoa transition hover:border-emerald hover:bg-emerald hover:text-white"><ArrowRight size={18} /></button>
           <span aria-live="polite" className="ml-2 self-center text-xs tabular-nums text-cocoa/85">0{index + 1} / 0{stories.length}</span>
         </div>
-      </div>
+      </Reveal>
+      <Reveal delay={0.12}>
       <article aria-live="polite" className="relative rounded-[1.75rem] bg-espresso p-8 text-ivory shadow-[0_25px_60px_rgba(43,24,16,0.16)] sm:p-12">
         <Quote size={30} className="text-gold" aria-hidden="true" />
         <p className="mt-8 font-heading text-2xl leading-relaxed sm:text-3xl">{story.text}</p>
@@ -36,6 +38,7 @@ export function TestimonialsSection() {
           <span className="rounded-full border border-white/15 px-3 py-1 text-[10px] uppercase tracking-[0.15em] text-ivory/50">Customer stories</span>
         </div>
       </article>
+      </Reveal>
     </Container>
   </Section>;
 }
