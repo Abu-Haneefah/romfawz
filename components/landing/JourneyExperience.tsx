@@ -1,8 +1,6 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Compass, FileText, Heart, MapPin, Plane, Stamp } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Suspense, useEffect, useRef, useState } from "react";
@@ -55,27 +53,34 @@ export default function JourneyExperience() {
 
   useEffect(() => {
     if (useStack || !sectionRef.current || !stageRef.current) return;
-    gsap.registerPlugin(ScrollTrigger);
-    const context = gsap.context(() => {
-      gsap.to(progress.current, {
-        value: 1,
-        ease: "none",
-        scrollTrigger: {
-          trigger: sectionRef.current!,
-          start: "top top",
-          end: "+=520%",
-          scrub: 1,
-          pin: stageRef.current!,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            progress.current.value = self.progress;
-            setChapterIndex(Math.min(chapters.length - 1, Math.floor(self.progress * chapters.length)));
+    let cancelled = false;
+    let revert: (() => void) | undefined;
+    void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(([gsapModule, scrollModule]) => {
+      if (cancelled || !sectionRef.current || !stageRef.current) return;
+      const { gsap } = gsapModule;
+      gsap.registerPlugin(scrollModule.ScrollTrigger);
+      const context = gsap.context(() => {
+        gsap.to(progress.current, {
+          value: 1,
+          ease: "none",
+          scrollTrigger: {
+            trigger: sectionRef.current!,
+            start: "top top",
+            end: "+=520%",
+            scrub: 1,
+            pin: stageRef.current!,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              progress.current.value = self.progress;
+              setChapterIndex(Math.min(chapters.length - 1, Math.floor(self.progress * chapters.length)));
+            },
           },
-        },
-      });
-    }, sectionRef);
-    return () => context.revert();
+        });
+      }, sectionRef);
+      revert = () => context.revert();
+    });
+    return () => { cancelled = true; revert?.(); };
   }, [useStack]);
 
   const chapter = chapters[chapterIndex];

@@ -31,7 +31,7 @@ export function HowItWorksSection() {
           </article>
         </Reveal>)}
       </div>
-      <a href="#register-interest" className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-emerald hover:text-cocoa">Start with a conversation <ArrowUpRight size={16} /></a>
+      <a href="/login" className="mt-8 inline-flex items-center gap-2 text-sm font-semibold text-emerald hover:text-cocoa">Sign up to get started <ArrowUpRight size={16} /></a>
     </Container>
   </Section>;
 }

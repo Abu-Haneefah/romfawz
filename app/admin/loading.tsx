@@ -1,0 +1,3 @@
+export default function AdminLoading() {
+  return <div className="flex min-h-screen items-center justify-center bg-[#f8f4ec] text-espresso"><div className="flex flex-col items-center gap-3" role="status" aria-label="Loading Romfawz dashboard"><span className="relative flex size-12 items-center justify-center rounded-2xl bg-espresso text-gold"><span className="font-heading text-xl font-bold">R</span><span className="absolute -right-1 -top-1 size-3 animate-ping rounded-full bg-gold" /></span><span className="text-xs font-semibold uppercase tracking-[.18em] text-[#775f4c]">Preparing your workspace</span></div></div>;
+}

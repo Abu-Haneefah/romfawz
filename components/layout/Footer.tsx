@@ -7,7 +7,7 @@ const footerLinks = [
   ["About us", "#about"],
   ["Our services", "#services"],
   ["Packages", "#packages"],
-  ["Testimonials", "#testimonials"],
+  ["Journey gallery", "#journey-gallery"],
   ["Frequently asked questions", "#faq"],
 ];
 

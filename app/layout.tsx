@@ -1,8 +1,7 @@
 ﻿import type { Metadata } from "next";
 import { Montserrat, Inter } from "next/font/google";
-import { Footer } from "@/components/layout/Footer";
-import { Navbar } from "@/components/layout/Navbar";
 import "./globals.css";
+import { ToastProvider } from "@/components/ui/ToastProvider";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -42,9 +41,7 @@ export default function RootLayout({
       className={`${montserrat.variable} ${inter.variable} h-full`}
     >
       <body className="min-h-full flex flex-col antialiased">
-        <Navbar />
-        {children}
-        <Footer />
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

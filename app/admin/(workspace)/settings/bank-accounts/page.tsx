@@ -1,0 +1,17 @@
+import { HandCoins } from "lucide-react";
+import { BankAccountForm } from "@/components/admin/BankAccountForm";
+import { ConfirmAction } from "@/components/admin/ConfirmAction";
+import { toggleBankAccount } from "@/app/admin/actions";
+import { requireSuperAdmin } from "@/lib/admin";
+
+type Props = { searchParams: Promise<{ error?: string; saved?: string }> };
+
+export default async function BankAccountsPage({ searchParams }: Props) {
+  const [{ supabase }, query] = await Promise.all([requireSuperAdmin(), searchParams]);
+  const { data } = await supabase.from("bank_accounts").select("id,bank_name,account_name,account_number,is_active,is_primary,instructions").order("is_primary", { ascending: false });
+  return <div className="space-y-6"><div><p className="text-[10px] font-semibold uppercase tracking-[.19em] text-[#9c7835]">Settings</p><h1 className="mt-2 font-heading text-2xl font-semibold">Bank accounts</h1><p className="mt-2 text-sm text-[#806e5e]">Manage the transfer instructions pilgrims see when recording payments.</p></div>{query.error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-800">Couldn’t save those account details. Check the fields and try again.</p>}{query.saved && <p role="status" className="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800">Bank account changes saved.</p>}
+    <div className="space-y-3">{(data ?? []).map((account) => <article key={account.id} className="rounded-2xl border border-[#e9dfd1] bg-white p-5"><div className="flex items-start justify-between gap-3"><div><div className="flex items-center gap-2"><h2 className="font-heading font-semibold">{account.bank_name}</h2>{account.is_primary && <span className="rounded-full bg-[#f7f0e0] px-2 py-1 text-[9px] font-bold uppercase text-[#896b2d]">Primary</span>}</div><p className="mt-2 text-xs text-[#806e5e]">{account.account_name} · {account.account_number}</p><p className="mt-1 text-[10px] text-[#9b8977]">{account.is_active ? "Active" : "Inactive"}</p></div><HandCoins size={18} className="text-[#9b7838]" /></div>{account.instructions && <p className="mt-3 text-xs leading-5 text-[#7d6a58]">{account.instructions}</p>}<div className="mt-4 flex flex-wrap items-start gap-2"><details><summary className="cursor-pointer rounded-lg border border-[#e5d8c7] px-3 py-2 text-[11px] font-semibold text-[#705b48]">Edit account</summary><div className="mt-3 max-w-lg rounded-xl bg-[#faf8f3] p-4"><BankAccountForm initial={{ id: account.id, bank_name: account.bank_name, account_name: account.account_name, account_number: account.account_number, instructions: account.instructions || "", is_primary: account.is_primary }} /></div></details><ConfirmAction action={toggleBankAccount} values={{ id: account.id, active: String(account.is_active) }} label={account.is_active ? "Deactivate" : "Activate"} title={`${account.is_active ? "Deactivate" : "Activate"} this account?`} description={account.is_active ? "Pilgrims will no longer see this account." : "Pilgrims will be able to use this account for transfers."} tone="quiet" /></div></article>)}</div>
+    {!data?.length && <p className="rounded-xl bg-white p-6 text-sm text-[#806e5e]">No bank accounts have been added yet.</p>}
+    <section className="max-w-2xl rounded-2xl border border-[#e9dfd1] bg-white p-5 sm:p-7"><h2 className="mb-5 font-heading text-lg font-semibold">Add a bank account</h2><BankAccountForm /></section>
+  </div>;
+}

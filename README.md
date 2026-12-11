@@ -1,36 +1,48 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Romfawz Travels & Tours
 
-## Getting Started
+Romfawz is a Hajj and Umrah travel website built with Next.js App Router, TypeScript, Supabase Auth/Postgres, Cloudinary signed image uploads, and Brevo transactional email.
 
-First, run the development server:
+## Local setup
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+1. Install dependencies with `bun install` (or `npm install`).
+2. Copy `.env.example` to `.env.local` and set your Supabase project URL and publishable/anon key.
+3. Set the Cloudinary cloud name, API key, and API secret to enable admin program-photo uploads. The API secret must remain server-only.
+4. Set `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, and `BREVO_SENDER_NAME` to send transactional email. Verify the sender in Brevo first.
+5. Run `bun run dev` (or `npm run dev`).
+
+## Supabase migration and first super admin
+
+Apply `supabase/migrations/202611250001_initial_admin_foundation.sql` in the Supabase Dashboard SQL Editor. It creates profiles, dynamic Hajj/Umrah programs, applications, documents, manual-payment records, bank accounts, lead and activity tables, the application-balance view, role policies, storage rules, and the account-profile trigger. It seeds Romfawz’s FCMB account (account number `2002951583`). If you already applied the original migration with the placeholder account, also run `supabase/migrations/202612110001_admin_bootstrap_and_bank_account.sql` to update it.
+
+Create the administrator account in Supabase Dashboard → Authentication → Users. Apply `202612110001_admin_bootstrap_and_bank_account.sql` if you created your database with the original migration, then promote the first admin in the SQL Editor. The transaction-local bootstrap flag only works when no super admin exists and resets automatically at commit:
+
+```sql
+begin;
+select set_config('romfawz.allow_first_admin', 'on', true);
+update public.profiles
+set role = 'super_admin'
+where email = 'admin@your-domain.com' and role = 'customer';
+commit;
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+The administrator signs in at `/admin/login` with that email and password. Supabase stores and refreshes the session in secure cookies. Admin pages check the account role on the server; the browser cannot promote its own profile.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Programs and uploads
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Super admins create programs under `/admin/packages`. Published programs appear in the public **Find your journey** section near the top of the home page. Program images are uploaded directly to Cloudinary using a short-lived signature from an authenticated server route. The Cloudinary API secret is never sent to the browser.
 
-## Learn More
+Payment proofs use the private `payment-proofs` Supabase Storage bucket and 7-day signed review links by default. Cloudinary authenticated assets are also supported for proofs stored as `cloudinary:<image-or-raw>:<public-id>#<format>`.
 
-To learn more about Next.js, take a look at the following resources:
+## Manual bank transfer payments
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+This site does not use a payment gateway. Pilgrims record a transfer; a super admin checks the bank statement and proof, then confirms, rejects, or requests more information from `/admin/payments`. Only confirmed funds count toward an application balance. Confirmation creates a receipt number and logs the decision. Pilgrims are shown the configured active bank account in payment settings.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+When configured, Brevo sends email after a payment review decision and an application status change (including approval). Set the sender to an address/domain verified by Brevo. The dashboard decision is still saved if Brevo is unavailable; check the Brevo transaction log for delivery status.
 
-## Deploy on Vercel
+## Checks
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+bun run lint
+bun run typecheck
+bun run build
+```

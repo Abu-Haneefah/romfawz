@@ -1,9 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowLeft, ArrowRight, Grip, Landmark, Maximize, Minimize, MoveUpRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Grip, Maximize, Minimize, MoveUpRight } from "lucide-react";
 import { Suspense, useCallback, useEffect, useRef, useState, type PointerEvent } from "react";
 import { masjidViewpoints } from "@/lib/masjid-viewpoints";
 
@@ -15,6 +13,7 @@ export default function MasjidAlHaramExperience() {
   const progress = useRef({ value: 0 });
   const look = useRef({ yaw: 0, pitch: 0 });
   const drag = useRef<{ pointerId: number; x: number; y: number } | null>(null);
+  const scrollTriggerApi = useRef<{ getById: (id: string) => { start: number; end: number } | null | undefined } | null>(null);
   const [fallbackMode, setFallbackMode] = useState(false);
   const [forceInteractive, setForceInteractive] = useState(false);
   const [loadScene, setLoadScene] = useState(false);
@@ -70,30 +69,38 @@ export default function MasjidAlHaramExperience() {
   }, [fallbackMode]);
 
   useEffect(() => {
-    if (fallbackMode || !sectionRef.current || !stageRef.current) return;
-    gsap.registerPlugin(ScrollTrigger);
-    const context = gsap.context(() => {
-      gsap.to(progress.current, {
-        value: 1,
-        ease: "none",
-        scrollTrigger: {
-          id: "masjid-walkthrough",
-          trigger: sectionRef.current!,
-          start: "top top",
-          end: "+=440%",
-          scrub: 0.8,
-          pin: stageRef.current!,
-          anticipatePin: 1,
-          invalidateOnRefresh: true,
-          onUpdate: (self) => {
-            progress.current.value = self.progress;
-            setViewpoint(Math.min(masjidViewpoints.length - 1, Math.round(self.progress * (masjidViewpoints.length - 1))));
+    if (fallbackMode || !loadScene || showDetailedModel || !sectionRef.current || !stageRef.current) return;
+    let cancelled = false;
+    let revert: (() => void) | undefined;
+    void Promise.all([import("gsap"), import("gsap/ScrollTrigger")]).then(([gsapModule, scrollModule]) => {
+      if (cancelled || !sectionRef.current || !stageRef.current) return;
+      const { gsap } = gsapModule;
+      gsap.registerPlugin(scrollModule.ScrollTrigger);
+      scrollTriggerApi.current = scrollModule.ScrollTrigger;
+      const context = gsap.context(() => {
+        gsap.to(progress.current, {
+          value: 1,
+          ease: "none",
+          scrollTrigger: {
+            id: "masjid-walkthrough",
+            trigger: sectionRef.current!,
+            start: "top top",
+            end: "+=440%",
+            scrub: 0.8,
+            pin: stageRef.current!,
+            anticipatePin: 1,
+            invalidateOnRefresh: true,
+            onUpdate: (self) => {
+              progress.current.value = self.progress;
+              setViewpoint(Math.min(masjidViewpoints.length - 1, Math.round(self.progress * (masjidViewpoints.length - 1))));
+            },
           },
-        },
-      });
-    }, sectionRef);
-    return () => context.revert();
-  }, [fallbackMode]);
+        });
+      }, sectionRef);
+      revert = () => context.revert();
+    });
+    return () => { cancelled = true; revert?.(); scrollTriggerApi.current = null; };
+  }, [fallbackMode, loadScene, showDetailedModel]);
 
   const navigateToView = useCallback((index: number) => {
     look.current = { yaw: 0, pitch: 0 };
@@ -102,7 +109,7 @@ export default function MasjidAlHaramExperience() {
       setViewpoint(index);
       return;
     }
-    const trigger = ScrollTrigger.getById("masjid-walkthrough");
+    const trigger = scrollTriggerApi.current?.getById("masjid-walkthrough");
     const fraction = index / (masjidViewpoints.length - 1);
     if (trigger) {
       window.scrollTo({ top: trigger.start + (trigger.end - trigger.start) * fraction, behavior: "smooth" });
@@ -153,7 +160,7 @@ export default function MasjidAlHaramExperience() {
 
   const current = masjidViewpoints[viewpoint];
   return <section ref={sectionRef} id="masjid-al-haram" className="bg-[#f3ecdf] text-espresso">
-    {fallbackMode ? <div className="mx-auto max-w-7xl px-5 py-20 sm:px-8 sm:py-24 lg:px-10">
+    {fallbackMode ? <div className="mx-auto min-h-[100svh] max-w-7xl px-5 py-8 sm:px-8 sm:py-24 lg:px-10">
       <div className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald">An architectural view</p>
@@ -174,11 +181,7 @@ export default function MasjidAlHaramExperience() {
           <path d="M184 228 450 92l266 136M160 248 450 100l290 148" fill="none" stroke="#e3a92f" strokeOpacity=".56" strokeWidth="2" />
         </svg>
       </div>
-      <div className="mt-8 flex flex-col gap-4 rounded-2xl border border-gold/20 bg-ivory p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-        <div className="flex items-start gap-3 text-sm leading-6 text-cocoa/85">
-          <Landmark className="mt-0.5 shrink-0 text-emerald" size={20} aria-hidden="true" />
-          <p>Interactive movement is paused to respect this device&apos;s motion or power settings. You can open the 3D walk whenever you&apos;re ready.</p>
-        </div>
+      <div className="mt-5 flex justify-center">
         <button type="button" onClick={() => { setForceInteractive(true); setFallbackMode(false); }} className="min-h-11 shrink-0 rounded-full bg-espresso px-5 py-3 text-sm font-semibold text-ivory transition hover:bg-emerald focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald">Start the 3D walkthrough</button>
       </div>
     </div> : <div

@@ -1,7 +1,5 @@
 "use client";
 
-import { gsap } from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useEffect, useRef } from "react";
 
 export default function JourneyBridge() {
@@ -15,21 +13,22 @@ export default function JourneyBridge() {
     const light = lightRef.current;
     if (!path || !section || !light) return;
     const motionPreference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    gsap.registerPlugin(ScrollTrigger);
-    let context: gsap.Context | undefined;
-    const setup = () => {
-      context?.revert();
-      if (motionPreference.matches) {
-        path.style.strokeDasharray = "none";
-        path.style.strokeDashoffset = "0";
-        light.setAttribute("opacity", "0");
-        return;
-      }
+    let context: { revert: () => void } | undefined;
+    let cancelled = false;
+    let hasEntered = false;
+    let initialized = false;
+    const setup = async () => {
+      if (cancelled || initialized || motionPreference.matches || !hasEntered) return;
+      const [gsapModule, scrollModule] = await Promise.all([import("gsap"), import("gsap/ScrollTrigger")]);
+      if (cancelled || motionPreference.matches) return;
+      const { gsap } = gsapModule;
+      gsap.registerPlugin(scrollModule.ScrollTrigger);
+      initialized = true;
       context = gsap.context(() => {
         const length = path.getTotalLength();
         path.style.strokeDasharray = `${length}`;
         path.style.strokeDashoffset = `${length}`;
-        ScrollTrigger.create({
+        scrollModule.ScrollTrigger.create({
           trigger: section,
           start: "top bottom",
           end: "bottom top",
@@ -45,9 +44,28 @@ export default function JourneyBridge() {
         });
       }, section);
     };
-    setup();
-    motionPreference.addEventListener("change", setup);
-    return () => { motionPreference.removeEventListener("change", setup); context?.revert(); };
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      hasEntered = true;
+      observer.disconnect();
+      void setup();
+    }, { rootMargin: "0px", threshold: 0.01 });
+    observer.observe(section);
+    const updateMotion = () => {
+      if (motionPreference.matches) {
+        context?.revert();
+        context = undefined;
+        initialized = false;
+        path.style.strokeDasharray = "none";
+        path.style.strokeDashoffset = "0";
+        light.setAttribute("opacity", "0");
+      } else {
+        void setup();
+      }
+    };
+    motionPreference.addEventListener("change", updateMotion);
+    updateMotion();
+    return () => { cancelled = true; observer.disconnect(); motionPreference.removeEventListener("change", updateMotion); context?.revert(); };
   }, []);
 
   return <div ref={sectionRef} aria-hidden="true" className="relative -mt-px h-48 overflow-hidden bg-[linear-gradient(180deg,#2b1810_0%,#21151b_56%,#17121b_100%)] sm:h-60">
