@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -27,7 +28,11 @@ async function getProgram(id: string): Promise<ProgramDetails | null> {
   }
 }
 
-export default async function ProgramDetailsPage({ params, searchParams }: PageProps<"/programs/[id]">) {
+export default function ProgramDetailsPage(props: PageProps<"/programs/[id]">) {
+  return <Suspense fallback={<main className="grid min-h-screen place-items-center bg-[#f7f2e9] px-5 text-center text-sm text-[#806e5e]" role="status">Loading program details…</main>}><ProgramDetailsContent {...props} /></Suspense>;
+}
+
+async function ProgramDetailsContent({ params, searchParams }: PageProps<"/programs/[id]">) {
   await connection();
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const program = await getProgram(id);

@@ -1,8 +1,17 @@
+import { Suspense } from "react";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { requireSuperAdmin } from "@/lib/admin";
 import { connection } from "next/server";
 
-export default async function AdminWorkspaceLayout({ children }: { children: React.ReactNode }) {
+function AdminWorkspaceLoading() {
+  return <div className="grid min-h-screen place-items-center bg-[#f7f3eb] px-5 text-center text-sm text-[#806e5e]" role="status">Loading your Romfawz workspace…</div>;
+}
+
+export default function AdminWorkspaceLayout({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<AdminWorkspaceLoading />}><AdminWorkspaceFrame>{children}</AdminWorkspaceFrame></Suspense>;
+}
+
+async function AdminWorkspaceFrame({ children }: { children: React.ReactNode }) {
   await connection();
   const { profile, user, supabase } = await requireSuperAdmin();
   const [{ data: notifications }, { count: unreadCount }, { count: pendingPilgrimReviewCount }] = await Promise.all([

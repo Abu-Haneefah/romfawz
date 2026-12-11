@@ -1,7 +1,16 @@
+import { Suspense } from "react";
 import { CustomerShell } from "@/components/dashboard/CustomerShell";
 import { requirePilgrim } from "@/lib/pilgrim";
 
-export default async function PilgrimDashboardLayout({ children }: { children: React.ReactNode }) {
+function DashboardLoading() {
+  return <div className="grid min-h-screen place-items-center bg-[#f7f2e9] px-5 text-center text-sm text-[#806e5e]" role="status">Loading your Romfawz dashboard…</div>;
+}
+
+export default function PilgrimDashboardLayout({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<DashboardLoading />}><PilgrimDashboardFrame>{children}</PilgrimDashboardFrame></Suspense>;
+}
+
+async function PilgrimDashboardFrame({ children }: { children: React.ReactNode }) {
   const { supabase, user, profile, pilgrimProfile } = await requirePilgrim();
   const initial = pilgrimProfile.formData;
   const complete = pilgrimProfile.completion === 100 && ["pending_approval", "approved"].includes(pilgrimProfile.status);
