@@ -7,7 +7,7 @@ import { AdminLoginForm } from "@/components/admin/AdminLoginForm";
 type Props = { searchParams: Promise<{ error?: string }> };
 
 const messages: Record<string, string> = {
-  configuration: "Admin sign-in is not configured yet. Add the Supabase URL and public key to your local environment.",
+  configuration: "Admin sign-in is unavailable because the Supabase URL or publishable key is missing or invalid. Check the Vercel environment variables and try again after redeploying.",
   credentials: "We couldn’t sign you in with those details. Check your email and password and try again.",
   unauthorized: "This account does not have super admin access.",
 };

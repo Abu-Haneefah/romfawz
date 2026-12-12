@@ -12,10 +12,11 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import type { AdminProfile } from "@/components/admin/AdminShell";
 import { useToast } from "@/components/ui/ToastProvider";
+import { useMenuDismiss } from "@/lib/useMenuDismiss";
 
 export function AdminProfileMenu({
   profile,
@@ -29,7 +30,10 @@ export function AdminProfileMenu({
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
   const name = profile.full_name || profile.email || "Admin";
+  const closeMenu = useCallback(() => setOpen(false), []);
+  useMenuDismiss(open, menuRef, closeMenu);
   async function logout() {
     setLoading(true);
     try {
@@ -49,7 +53,7 @@ export function AdminProfileMenu({
     }
   }
   return (
-    <div className="relative">
+    <div ref={menuRef} className="relative">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -101,37 +105,34 @@ export function AdminProfileMenu({
         />
       </button>
       {open && (
-        <>
-          <button
-            className="fixed inset-0 z-30 cursor-default"
-            aria-label="Close profile menu"
+        <div
+          role="menu"
+          className={`absolute z-40 rounded-xl border border-[#e9e0d4] bg-white p-1.5 text-[#3b2c22] shadow-xl ${
+            variant === "header"
+              ? "right-0 top-full mt-2 w-56 max-w-[calc(100vw-1rem)]"
+              : "inset-x-0 bottom-full mb-2 w-full"
+          }`}
+        >
+          <Link
+            href="/admin/profile"
+            role="menuitem"
             onClick={() => setOpen(false)}
-          />
-          <div
-            role="menu"
-            className="absolute bottom-full right-0 z-40 mb-2 w-56 rounded-xl border border-[#e9e0d4] bg-white p-1.5 text-[#3b2c22] shadow-xl sm:bottom-auto sm:top-full sm:mt-2"
+            className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition hover:bg-[#f7f2e9]"
           >
-            <Link
-              href="/admin/profile"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition hover:bg-[#f7f2e9]"
-            >
-              <UserRound size={16} className="text-[#92712f]" /> Profile
-            </Link>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                setConfirm(true);
-              }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-[#8d382e] transition hover:bg-red-50"
-            >
-              <LogOut size={16} /> Log out
-            </button>
-          </div>
-        </>
+            <UserRound size={16} className="text-[#92712f]" /> Profile
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              setConfirm(true);
+            }}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-[#8d382e] transition hover:bg-red-50"
+          >
+            <LogOut size={16} /> Log out
+          </button>
+        </div>
       )}
       {confirm &&
         typeof document !== "undefined" &&

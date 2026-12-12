@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { createPortal } from "react-dom";
 import { LoaderCircle, Save } from "lucide-react";
 import { useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
@@ -16,8 +17,9 @@ const schema = z.object({
   inclusions: z.string(), image_url: z.string(), is_active: z.boolean(),
 }).refine((value) => !value.start_date || !value.end_date || value.end_date >= value.start_date, { path: ["end_date"], message: "End date must follow start date." });
 type Values = z.infer<typeof schema>;
+export type PackageFormValues = Values;
 
-export function PackageForm({ initial }: { initial?: Partial<Values> }) {
+export function PackageForm({ initial, onSaved }: { initial?: Partial<Values>; onSaved?: () => void }) {
   const [pending, startTransition] = useTransition();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [pendingValues, setPendingValues] = useState<Values | null>(null);
@@ -36,11 +38,15 @@ export function PackageForm({ initial }: { initial?: Partial<Values> }) {
     startTransition(async () => {
       const result = await savePackage(formData);
       if (result.ok) {
-        reset({ id: "", type: "hajj", title: "", description: "", price: "0", start_date: "", end_date: "", duration_days: "", capacity: "", inclusions: "", image_url: "", is_active: true });
+        const savedValues = pendingValues;
+        reset(savedValues.id ? savedValues : { id: "", type: "hajj", title: "", description: "", price: "0", start_date: "", end_date: "", duration_days: "", capacity: "", inclusions: "", image_url: "", is_active: true });
         setConfirmOpen(false);
         setPendingValues(null);
-        setToast({ ok: true, text: "Program saved. The form is ready for another program." });
+        setToast({ ok: true, text: savedValues.id ? "Program details updated." : "Program saved. The form is ready for another program." });
+        onSaved?.();
       } else {
+        setConfirmOpen(false);
+        setPendingValues(null);
         setToast({ ok: false, text: result.error === "invalid" ? "Please review the program details and try again." : "The program could not be saved. Please try again." });
       }
     });
@@ -56,5 +62,5 @@ export function PackageForm({ initial }: { initial?: Partial<Values> }) {
     <label className="block text-xs font-semibold">Inclusions · one per line<textarea {...register("inclusions")} rows={3} className={`${field} h-auto py-3`} placeholder={"Visa assistance\nAccommodation\nGuidance"} /></label>
     <label className="flex items-center gap-3 rounded-xl bg-[#f8f5ef] p-3 text-xs font-medium"><input type="checkbox" {...register("is_active")} className="size-4 accent-[#b9861f]" /> Publish on the public website</label>
     <button type="submit" disabled={pending} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-gold text-sm font-semibold text-espresso hover:bg-[#efba42] disabled:opacity-70">{pending ? <><LoaderCircle size={16} className="animate-spin" /> Saving</> : <><Save size={16} /> Save program</>}</button>
-  </form>{toast && <div role={toast.ok ? "status" : "alert"} className={`fixed bottom-5 right-5 z-[120] max-w-sm rounded-2xl border p-4 text-sm shadow-xl ${toast.ok ? "border-[#d7e8df] bg-[#f5fbf7] text-[#205d49]" : "border-red-200 bg-red-50 text-red-800"}`}>{toast.text}<button type="button" onClick={() => setToast(null)} aria-label="Dismiss notification" className="ml-3 font-semibold">×</button></div>}{confirmOpen && <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[#1d120d]/60 p-4"><section role="dialog" aria-modal="true" aria-labelledby="program-confirm-title" className="w-full max-w-md rounded-2xl bg-[#fffdf9] p-6 shadow-2xl"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#9b782e]">Confirm program</p><h2 id="program-confirm-title" className="mt-2 font-heading text-xl font-semibold">{pendingValues?.id ? "Save program changes?" : "Create this program?"}</h2><p className="mt-3 text-sm leading-6 text-[#796958]">{pendingValues?.title} will be {pendingValues?.is_active ? "published on" : "saved for"} the website.</p><div className="mt-5 flex justify-end gap-2"><button type="button" disabled={pending} onClick={() => { setConfirmOpen(false); setPendingValues(null); }} className="h-10 rounded-xl border border-[#e8ded0] px-4 text-xs font-medium text-[#665342]">Cancel</button><button type="button" disabled={pending} onClick={confirmSubmit} className="flex h-10 min-w-32 items-center justify-center gap-2 rounded-xl bg-[#2b1810] px-4 text-xs font-semibold text-white disabled:opacity-70">{pending ? <><LoaderCircle size={15} className="animate-spin" /> Saving…</> : "Confirm & save"}</button></div></section></div>}</>;
+  </form>{toast && <div role={toast.ok ? "status" : "alert"} className={`fixed bottom-5 right-5 z-[120] max-w-sm rounded-2xl border p-4 text-sm shadow-xl ${toast.ok ? "border-[#d7e8df] bg-[#f5fbf7] text-[#205d49]" : "border-red-200 bg-red-50 text-red-800"}`}>{toast.text}<button type="button" onClick={() => setToast(null)} aria-label="Dismiss notification" className="ml-3 font-semibold">×</button></div>}{confirmOpen && typeof document !== "undefined" && createPortal(<div className="fixed inset-0 z-[110] grid place-items-center overflow-y-auto bg-[#1d120d]/60 p-4 sm:p-6"><section role="dialog" aria-modal="true" aria-labelledby="program-confirm-title" className="my-auto w-full max-w-md rounded-2xl bg-[#fffdf9] p-5 text-[#33251c] shadow-2xl sm:p-6"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#9b782e]">Confirm program</p><h2 id="program-confirm-title" className="mt-2 font-heading text-xl font-semibold text-espresso">{pendingValues?.id ? "Save program changes?" : "Create this program?"}</h2><p className="mt-3 text-sm leading-6 text-[#796958]">{pendingValues?.title} will be {pendingValues?.is_active ? "published on" : "saved for"} the website.</p><div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" disabled={pending} onClick={() => { setConfirmOpen(false); setPendingValues(null); }} className="h-10 w-full rounded-xl border border-[#e8ded0] px-4 text-xs font-medium text-[#665342] sm:w-auto">Cancel</button><button type="button" disabled={pending} onClick={confirmSubmit} className="flex h-10 w-full min-w-32 items-center justify-center gap-2 rounded-xl bg-[#2b1810] px-4 text-xs font-semibold text-white disabled:opacity-70 sm:w-auto">{pending ? <><LoaderCircle size={15} className="animate-spin" /> Saving…</> : "Confirm & save"}</button></div></section></div>, document.body)}</>;
 }

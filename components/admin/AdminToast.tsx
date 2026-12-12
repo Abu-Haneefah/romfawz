@@ -15,9 +15,16 @@ export function AdminToast() {
     const error = params.get("error");
     const loggedOut = params.get("logged_out");
     if (loggedOut) return { kind: "success", title: "Signed out", message: "You have safely signed out of Romfawz admin." };
-    if (error) return { kind: "error", title: "Action needs attention", message: error === "invalid" ? "Please review the details and try again." : "We couldn’t complete that action. Please try again." };
+    if (error) {
+      const errorMessages: Record<string, string> = {
+        invalid: "Please review the details and try again.",
+        in_use: "This program has pilgrim applications and can’t be deleted. Unpublish it instead.",
+        missing: "This program could not be found. Refresh and try again.",
+      };
+      return { kind: "error", title: "Action needs attention", message: errorMessages[error] || "We couldn’t complete that action. Please try again." };
+    }
     if (!saved) return null;
-    const titles: Record<string, string> = { confirm: "Payment confirmed", reject: "Payment declined", needs_info: "Follow-up requested", profile: "Profile updated", announcement: "Announcement published", deleted: "Announcement removed", approved: "Pilgrim profile approved", changes_requested: "Profile changes requested" };
+    const titles: Record<string, string> = { confirm: "Payment confirmed", reject: "Payment declined", needs_info: "Follow-up requested", profile: "Profile updated", announcement: "Announcement published", deleted: "Announcement removed", program_deleted: "Program deleted", approved: "Pilgrim profile approved", changes_requested: "Profile changes requested" };
     const mailFailed = params.get("mail") === "unavailable";
     return { kind: "success", title: titles[saved] || "Changes saved", message: mailFailed ? "Your changes are saved. The email notification could not be sent." : "Your changes have been recorded successfully." };
   }, [params]);

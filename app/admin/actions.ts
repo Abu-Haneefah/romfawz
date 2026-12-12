@@ -106,6 +106,11 @@ export async function savePackage(formData: FormData) {
   if (result.error) return { ok: false as const, error: "save" };
   revalidatePath("/admin/packages");
   revalidatePath("/");
+  revalidatePath("/dashboard/packages");
+  if (id) {
+    revalidatePath(`/programs/${id}`);
+    revalidatePath(`/dashboard/packages/${id}`);
+  }
   return { ok: true as const };
 }
 
@@ -115,8 +120,28 @@ export async function togglePackage(formData: FormData) {
   const active = asText(formData, "active") === "true";
   const { error } = await supabase.from("packages").update({ is_active: !active, updated_at: new Date().toISOString() }).eq("id", id);
   if (error) redirect("/admin/packages?error=save");
-  revalidatePath("/admin/packages"); revalidatePath("/");
+  revalidatePath("/admin/packages"); revalidatePath("/"); revalidatePath("/dashboard/packages");
+  if (id) {
+    revalidatePath(`/programs/${id}`);
+    revalidatePath(`/dashboard/packages/${id}`);
+  }
   redirect("/admin/packages?saved=1");
+}
+
+export async function deletePackage(formData: FormData) {
+  const { supabase } = await requireSuperAdmin();
+  const id = asText(formData, "id");
+  if (!id) redirect("/admin/packages?error=missing");
+  const { data: applications } = await supabase.from("applications").select("id").eq("package_id", id).limit(1);
+  if (applications?.length) {
+    redirect("/admin/packages?error=in_use");
+  }
+  const { error } = await supabase.from("packages").delete().eq("id", id);
+  if (error) redirect("/admin/packages?error=save");
+  revalidatePath("/admin/packages"); revalidatePath("/"); revalidatePath("/dashboard/packages");
+  revalidatePath(`/programs/${id}`);
+  revalidatePath(`/dashboard/packages/${id}`);
+  redirect("/admin/packages?saved=program_deleted");
 }
 
 export async function updateApplicationStatus(formData: FormData) {

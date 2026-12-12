@@ -33,9 +33,9 @@ export function AdminShell({ children, profile, notifications, unreadNotificatio
     </aside>
     {menuOpen && <button aria-label="Close admin menu overlay" onClick={() => setMenuOpen(false)} className="fixed inset-0 z-30 bg-black/40 lg:hidden" />}
     <div className="min-h-screen">
-      <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-[#e9e0d3] bg-[#fbf8f2]/95 px-4 backdrop-blur sm:px-8">
-        <div className="flex items-center gap-3"><button type="button" aria-label="Open admin menu" onClick={() => setMenuOpen(true)} className="rounded-lg p-2 text-[#634d3d] hover:bg-[#eee6da] lg:hidden"><Menu size={19} /></button><div><span className="block text-[10px] font-bold uppercase tracking-[.18em] text-[#9a7630]">Romfawz admin</span><span className="mt-1 block text-sm font-semibold text-[#34251c]">Management workspace</span></div></div>
-        <div className="flex items-center gap-3"><Link href="/" className="hidden rounded-lg border border-[#e4d8c7] px-3 py-2 text-xs font-medium text-[#715d4a] transition hover:bg-white sm:block">View website</Link><AdminNotifications items={notifications} unreadCount={unreadNotificationCount} /><AdminProfileMenu profile={profile} variant="header" /></div>
+      <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between gap-2 border-b border-[#e9e0d3] bg-[#fbf8f2]/95 px-4 backdrop-blur sm:px-8">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3"><button type="button" aria-label="Open admin menu" onClick={() => setMenuOpen(true)} className="shrink-0 rounded-lg p-2 text-[#634d3d] hover:bg-[#eee6da] lg:hidden"><Menu size={19} /></button><div className="min-w-0"><span className="block truncate text-[10px] font-bold uppercase tracking-[.18em] text-[#9a7630]">Romfawz admin</span><span className="mt-1 block truncate text-sm font-semibold text-[#34251c]">Management workspace</span></div></div>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3"><Link href="/" className="hidden rounded-lg border border-[#e4d8c7] px-3 py-2 text-xs font-medium text-[#715d4a] transition hover:bg-white sm:block">View website</Link><AdminNotifications items={notifications} unreadCount={unreadNotificationCount} /><AdminProfileMenu profile={profile} variant="header" /></div>
       </header>
       <main className="mx-auto w-full max-w-[1500px] p-4 sm:p-7 lg:p-9">{children}</main>
     </div>

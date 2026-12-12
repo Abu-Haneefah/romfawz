@@ -12,10 +12,11 @@ import {
   UserRound,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/browser";
 import { RomfawzLoader } from "@/components/ui/RomfawzLoader";
 import { useToast } from "@/components/ui/ToastProvider";
+import { useMenuDismiss } from "@/lib/useMenuDismiss";
 
 export function CustomerProfileMenu({
   name,
@@ -29,6 +30,9 @@ export function CustomerProfileMenu({
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
   const [loading, setLoading] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const closeMenu = useCallback(() => setOpen(false), []);
+  useMenuDismiss(open, menuRef, closeMenu);
   async function logout() {
     setLoading(true);
     const { error } = await createClient().auth.signOut();
@@ -48,7 +52,7 @@ export function CustomerProfileMenu({
     router.refresh();
   }
   return (
-    <div className="relative">
+    <div ref={menuRef} className="relative">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
@@ -77,37 +81,30 @@ export function CustomerProfileMenu({
         <ChevronDown size={14} className="text-[#917c68]" />
       </button>
       {open && (
-        <>
-          <button
-            className="fixed inset-0 z-30 cursor-default"
-            aria-label="Close profile menu"
+        <div
+          role="menu"
+          className="absolute right-0 top-full z-40 mt-2 w-56 max-w-[calc(100vw-1rem)] rounded-xl border border-[#e9e0d4] bg-white p-1.5 text-[#3b2c22] shadow-xl"
+        >
+          <Link
+            href="/dashboard/profile"
+            role="menuitem"
             onClick={() => setOpen(false)}
-          />
-          <div
-            role="menu"
-            className="absolute right-0 top-full z-40 mt-2 w-56 rounded-xl border border-[#e9e0d4] bg-white p-1.5 text-[#3b2c22] shadow-xl"
+            className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition hover:bg-[#f7f2e9]"
           >
-            <Link
-              href="/dashboard/profile"
-              role="menuitem"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm transition hover:bg-[#f7f2e9]"
-            >
-              <UserRound size={16} className="text-[#92712f]" /> Profile
-            </Link>
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setOpen(false);
-                setConfirm(true);
-              }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-[#8d382e] transition hover:bg-red-50"
-            >
-              <LogOut size={16} /> Log out
-            </button>
-          </div>
-        </>
+            <UserRound size={16} className="text-[#92712f]" /> Profile
+          </Link>
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setOpen(false);
+              setConfirm(true);
+            }}
+            className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-sm text-[#8d382e] transition hover:bg-red-50"
+          >
+            <LogOut size={16} /> Log out
+          </button>
+        </div>
       )}
       {confirm &&
         typeof document !== "undefined" &&
