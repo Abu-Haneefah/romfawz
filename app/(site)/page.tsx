@@ -33,5 +33,3 @@ export default function Home() {
     <WhatsAppButton />
   </main>;
 }
-import type { Metadata } from "next";
-import { publicSiteUrl } from "@/lib/search-metadata";
