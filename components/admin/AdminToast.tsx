@@ -20,6 +20,8 @@ export function AdminToast() {
         invalid: "Please review the details and try again.",
         in_use: "This program has pilgrim applications and can’t be deleted. Unpublish it instead.",
         missing: "This program could not be found. Refresh and try again.",
+        not_pending: "This profile isn’t awaiting review — it may already be approved or not yet submitted for review.",
+        note_required: "Please add a note (at least 4 characters) explaining what the pilgrim should change.",
       };
       return { kind: "error", title: "Action needs attention", message: errorMessages[error] || "We couldn’t complete that action. Please try again." };
     }

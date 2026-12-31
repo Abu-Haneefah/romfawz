@@ -2,6 +2,7 @@
 import { Montserrat, Inter } from "next/font/google";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/ToastProvider";
+import { publicSiteUrl } from "@/lib/search-metadata";
 
 const montserrat = Montserrat({
   subsets: ["latin"],
@@ -16,11 +17,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(publicSiteUrl),
   title: "Romfawz Travels & Tours | Hajj & Umrah Specialists",
   description:
     "Romfawz Travels and Tours provides premium Hajj and Umrah packages including registration, visa assistance, accommodation, meals, transport, and spiritual guidance.",
   keywords: ["Hajj", "Umrah", "Romfawz", "pilgrimage", "travel", "visa"],
   openGraph: {
+    url: publicSiteUrl,
     title: "Romfawz Travels & Tours | Hajj & Umrah Specialists",
     description: "Your journey of faith, perfectly guided.",
     type: "website",
