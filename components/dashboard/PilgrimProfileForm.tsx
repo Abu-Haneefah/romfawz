@@ -10,7 +10,7 @@ import { PrivatePilgrimUpload } from "@/components/dashboard/PrivatePilgrimUploa
 import { CustomDropdown } from "@/components/ui/CustomDropdown";
 import { RomfawzLoader } from "@/components/ui/RomfawzLoader";
 import { useToast } from "@/components/ui/ToastProvider";
-import { getPilgrimCompletion, pilgrimFormSchema, type PilgrimDocumentPaths, type PilgrimFormData } from "@/lib/pilgrim-profile";
+import { getPilgrimCompletion, hasBasicPilgrimInformation, pilgrimFormSchema, type PilgrimDocumentPaths, type PilgrimFormData } from "@/lib/pilgrim-profile";
 
 type Values = Record<string, string>;
 type Field = { name: string; label: string; type?: string; placeholder?: string; required?: boolean; options?: string[]; wide?: boolean };
@@ -88,7 +88,7 @@ export function PilgrimProfileForm({ userId, email, initialData, initialDocument
           appToast.error({ title: "Profile needs more information", description: text });
         } else {
           setMessage(null);
-          appToast.success({ title: "Draft saved", description: `Your profile is saved at ${result.percent}% completion.` });
+          appToast.success({ title: "Draft saved", description: hasBasicPilgrimInformation(getValues(), email) ? "Your dashboard is unlocked. You can finish your profile later." : `Your profile is saved at ${result.percent}% completion.` });
         }
         router.refresh();
       } catch {
@@ -124,6 +124,7 @@ export function PilgrimProfileForm({ userId, email, initialData, initialDocument
     <fieldset disabled={!editing} className={`min-w-0 space-y-5 ${!editing ? "opacity-75" : ""}`}>
     <section className="sticky top-2 z-20 rounded-2xl border border-[#eadfce] bg-[#fffdf9]/95 p-4 shadow-sm backdrop-blur"><div className="flex items-center justify-between gap-3"><div><p className="text-[10px] font-bold uppercase tracking-[.16em] text-[#94712e]">Profile completion</p><p className="mt-1 text-sm font-semibold text-[#3d2c20]">{percent}% complete</p></div><span className="text-right text-[10px] leading-4 text-[#897767]">Save a draft anytime<br />Continue where you left off</span></div><div className="mt-3 h-2 overflow-hidden rounded-full bg-[#eee6da]"><div className="h-full rounded-full bg-gradient-to-r from-[#c38f22] to-[#e3a92f] transition-[width] duration-300" style={{ width: `${percent}%` }} /></div></section>
 
+    <section className="rounded-2xl border border-[#eadfce] bg-[#fffdf9] p-5"><h2 className="font-heading text-lg font-semibold text-[#3d2c20]">Start with basic information</h2><p className="mt-2 text-sm leading-6 text-[#806e5e]">Enter your full name, phone number, contact email and nationality in Personal information, then save. You can access all dashboard features and complete the rest later.</p><button type="button" disabled={pending || !hasBasicPilgrimInformation(form, email)} onClick={() => void handleSubmit(() => save("draft"))()} className="mt-3 rounded-xl bg-[#0f5c4d] px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">Save basic information</button></section>
     <FormSection number="01" title="Profile picture" description="Upload a clear profile picture. It will appear in your dashboard avatar and can be changed later.">{upload("pilgrim_photo", "Upload your profile picture", true)}</FormSection>
     <FormSection number="02" title="Personal information" description="Enter your details as they appear on your international passport."><div className="grid gap-4 sm:grid-cols-2">{personalFields.map(fieldNode)}</div></FormSection>
     <FormSection number="03" title="Passport information" description="Check the passport dates carefully before saving."><div className="grid gap-4 sm:grid-cols-2">{passportFields.map(fieldNode)}</div><div className="mt-4 space-y-3">{upload("passport_bio_page", "Upload the passport photo / bio-data page")}</div></FormSection>

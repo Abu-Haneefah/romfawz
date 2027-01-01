@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { hasBasicPilgrimInformation, type PilgrimFormData } from "@/lib/pilgrim-profile";
 import { siteMedia } from "@/lib/site-media";
 import { ProgramDetailsView, type ProgramDetails } from "@/components/dashboard/ProgramDetailsView";
 
@@ -14,7 +15,7 @@ async function getProgram(id: string): Promise<ProgramDetails | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   try {
     const supabase = await createClient();
-    const { data } = await supabase.from("packages").select("id,type,title,description,price,currency,start_date,end_date,duration_days,capacity,inclusions,image_url").eq("id", id).eq("is_active", true).maybeSingle();
+    const { data } = await supabase.from("packages").select("id,type,title,description,price,currency,pricing_mode,pricing_tiers,image_urls,start_date,end_date,duration_days,capacity,inclusions,image_url").eq("id", id).eq("is_active", true).maybeSingle();
     if (!data) return null;
     return {
       ...data,
@@ -39,7 +40,7 @@ async function ProgramDetailsContent({ params, searchParams }: PageProps<"/progr
   if (!program) notFound();
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  const { data: pilgrim } = user ? await supabase.from("pilgrim_profiles").select("status,completion_percent").eq("user_id", user.id).maybeSingle() : { data: null };
-  const canRegister = Boolean(user && pilgrim && pilgrim.completion_percent === 100 && ["pending_approval", "approved"].includes(pilgrim.status));
+  const { data: pilgrim } = user ? await supabase.from("pilgrim_profiles").select("form_data").eq("user_id", user.id).maybeSingle() : { data: null };
+  const canRegister = Boolean(user && pilgrim && hasBasicPilgrimInformation(pilgrim.form_data as PilgrimFormData || {}, user?.email));
   return <main><ProgramDetailsView program={program} returnHref="/#packages" returnLabel="Back to programs" isAuthenticated={Boolean(user)} canRegister={canRegister} returning={query.register === "1"} paymentPlan={query.payment_plan === "installments" ? "installments" : "full"} installments={Math.max(2, Math.min(12, Number(query.installments) || 4))} /></main>;
 }

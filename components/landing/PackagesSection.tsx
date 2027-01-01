@@ -15,7 +15,7 @@ async function LivePackages() {
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     try {
       const supabase = await createClient();
-      const { data } = await supabase.from("packages").select("id,type,title,description,price,currency,start_date,end_date,duration_days,inclusions,image_url").eq("is_active", true).order("start_date", { ascending: true, nullsFirst: false });
+      const { data } = await supabase.from("packages").select("id,type,title,description,price,currency,pricing_mode,pricing_tiers,start_date,end_date,duration_days,inclusions,image_url").eq("is_active", true).order("start_date", { ascending: true, nullsFirst: false });
       if (data?.length) packages = data.map((item) => ({
         id: item.id,
         type: item.type,

@@ -5,7 +5,8 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { buildRomfawzEmail, getAdminRecipientEmails, sendBrevoEmail } from "@/lib/notifications";
-import { getPilgrimCompletion, isPilgrimProfileComplete, pilgrimFormSchema, type PilgrimDocumentPaths, type PilgrimFormData } from "@/lib/pilgrim-profile";
+import { getPilgrimCompletion, hasBasicPilgrimInformation, isPilgrimProfileComplete, pilgrimFormSchema, type PilgrimDocumentPaths, type PilgrimFormData } from "@/lib/pilgrim-profile";
+import { programPricingSchema } from "@/lib/program-pricing";
 
 const clean = (value: unknown) => typeof value === "string" ? value.trim() : value;
 
@@ -85,15 +86,24 @@ export async function savePilgrimProfile(formData: FormData) {
   return { ok: true as const, percent: savedProfile.completion_percent, complete: savedComplete, status: savedProfile.status as "draft" | "pending_approval" | "approved" | "changes_requested" };
 }
 
-export async function createPilgrimApplication(packageId: string, paymentPlan: "full" | "installments", installmentCount: number) {
+export async function createPilgrimApplication(packageId: string, paymentPlan: "full" | "installments", installmentCount: number, selection?: { tier: string; room: string }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/login");
-  const { data: profile } = await supabase.from("pilgrim_profiles").select("status,completion_percent").eq("user_id", user.id).maybeSingle();
-  if (!profile || !["pending_approval", "approved"].includes(profile.status) || profile.completion_percent !== 100) return { ok: false as const, error: "profile_incomplete" };
+  const { data: profile } = await supabase.from("pilgrim_profiles").select("form_data").eq("user_id", user.id).maybeSingle();
+  if (!profile || !hasBasicPilgrimInformation(profile.form_data as PilgrimFormData || {}, user.email)) return { ok: false as const, error: "profile_incomplete" };
   if (!["full", "installments"].includes(paymentPlan) || (paymentPlan === "installments" && (!Number.isInteger(installmentCount) || installmentCount < 2 || installmentCount > 12))) return { ok: false as const, error: "payment_plan" };
-  const { data: pkg } = await supabase.from("packages").select("id,is_active,capacity,title,type,price,currency,start_date,end_date,duration_days,inclusions,image_url").eq("id", packageId).maybeSingle();
+  const { data: pkg } = await supabase.from("packages").select("id,is_active,capacity,title,type,price,currency,start_date,end_date,duration_days,inclusions,image_url,pricing_mode,pricing_tiers").eq("id", packageId).maybeSingle();
   if (!pkg?.is_active) return { ok: false as const, error: "package_unavailable" };
+  let agreedPrice: number | null = pkg.pricing_mode === "quote" ? null : Number(pkg.price);
+  if (pkg.pricing_mode === "tiers") {
+    const tiers = programPricingSchema.safeParse({ mode: "tiers", tiers: pkg.pricing_tiers });
+    const tier = tiers.success ? tiers.data.tiers.find((item) => item.name === selection?.tier) : undefined;
+    const room = tier?.rooms.find((item) => item.label === selection?.room);
+    if (!room) return { ok: false as const, error: "package_option" };
+    agreedPrice = Number(room.price);
+  }
+  if (pkg.pricing_mode !== "quote" && !agreedPrice) return { ok: false as const, error: "quote_required" };
   if (pkg.capacity) {
     const { count } = await supabase.from("applications").select("id", { count: "exact", head: true }).eq("package_id", packageId).neq("status", "rejected");
     if ((count ?? 0) >= pkg.capacity) return { ok: false as const, error: "package_full" };
@@ -103,19 +113,19 @@ export async function createPilgrimApplication(packageId: string, paymentPlan: "
     const { count: paymentCount, error: paymentCountError } = await supabase.from("payments").select("id", { count: "exact", head: true }).eq("application_id", existing.id).eq("user_id", user.id);
     if (paymentCountError) return { ok: false as const, error: "application_save" };
     if (!paymentCount) {
-      const { error: planError } = await supabase.from("applications").update({ payment_plan: paymentPlan, installment_count: paymentPlan === "installments" ? installmentCount : null }).eq("id", existing.id).eq("user_id", user.id);
+      const { error: planError } = await supabase.from("applications").update({ payment_plan: paymentPlan, installment_count: paymentPlan === "installments" ? installmentCount : null, selected_tier: pkg.pricing_mode === "tiers" ? selection?.tier : null, selected_room: pkg.pricing_mode === "tiers" ? selection?.room : null, agreed_price: agreedPrice }).eq("id", existing.id).eq("user_id", user.id);
       if (planError) return { ok: false as const, error: "application_save" };
       revalidatePath(`/dashboard/applications/${existing.id}`);
     }
     return { ok: true as const, existing: true, applicationId: existing.id, paymentPlan: paymentCount ? existing.payment_plan : paymentPlan, installmentCount: paymentCount ? existing.installment_count : paymentPlan === "installments" ? installmentCount : null };
   }
-  const { data: application, error } = await supabase.from("applications").insert({ user_id: user.id, package_id: packageId, payment_plan: paymentPlan, installment_count: paymentPlan === "installments" ? installmentCount : null }).select("id").single();
+  const { data: application, error } = await supabase.from("applications").insert({ user_id: user.id, package_id: packageId, payment_plan: paymentPlan, installment_count: paymentPlan === "installments" ? installmentCount : null, selected_tier: pkg.pricing_mode === "tiers" ? selection?.tier : null, selected_room: pkg.pricing_mode === "tiers" ? selection?.room : null, agreed_price: agreedPrice }).select("id").single();
   if (error || !application) return { ok: false as const, error: "application_save" };
   const { data: pilgrim } = await supabase.from("profiles").select("full_name,email").eq("id", user.id).maybeSingle();
   const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3100").replace(/\/$/, "");
   const applicationUrl = `${siteUrl}/dashboard/applications/${application.id}`;
   const packageTitle = pkg.title || "Your travel program";
-  const price = Number(pkg.price || 0);
+  const price = agreedPrice;
   const currency = pkg.currency || "NGN";
   const money = (value: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 0 }).format(value);
   const planLabel = paymentPlan === "full" ? "Full payment" : `Installments · ${installmentCount} monthly parts`;
@@ -125,18 +135,18 @@ export async function createPilgrimApplication(packageId: string, paymentPlan: "
     { label: "Program", value: packageTitle },
     { label: "Journey type", value: String(pkg.type || "Travel").toUpperCase() },
     { label: "Program dates", value: dates },
-    { label: "Program price", value: price > 0 ? money(price) : "Pricing to be confirmed" },
+    { label: "Program price", value: price && price > 0 ? money(price) : "Pricing to be confirmed" },
     { label: "Selected payment plan", value: planLabel },
     { label: "Application reference", value: application.id.slice(0, 8).toUpperCase() },
   ];
   const dashboardEmail = buildRomfawzEmail({ heading: "Your program application is ready", greeting: `Assalamu Alaikum ${pilgrim?.full_name || "Pilgrim"},`, message: `We have received your registration for ${packageTitle}. Your application details and selected payment plan are below. Open your dashboard to review the program again, make your first transfer, and follow every payment update.`, details: applicationDetails, button: { label: "Review application & make payment", url: applicationUrl }, imageUrl: pkg.image_url });
-  if (user.email) await sendBrevoEmail({ to: user.email, name: pilgrim?.full_name, subject: `Application received · ${packageTitle}`, text: `Assalamu Alaikum ${pilgrim?.full_name || "Pilgrim"}. Your registration for ${packageTitle} is recorded. Program price: ${price > 0 ? money(price) : "to be confirmed"}. Dates: ${dates}. Payment plan: ${planLabel}. Review your application and continue to payment: ${applicationUrl}`, html: dashboardEmail });
+  if (user.email) await sendBrevoEmail({ to: user.email, name: pilgrim?.full_name, subject: `Application received · ${packageTitle}`, text: `Assalamu Alaikum ${pilgrim?.full_name || "Pilgrim"}. Your registration for ${packageTitle} is recorded. Program price: ${price ? money(price) : "to be confirmed"}. Dates: ${dates}. Payment plan: ${planLabel}. Review your application: ${applicationUrl}`, html: dashboardEmail });
   const { data: admins } = await supabase.from("profiles").select("email").eq("role", "super_admin");
   const adminRecipients = getAdminRecipientEmails(...(admins || []).map((admin) => admin.email));
   const adminEmail = {
     name: "Romfawz Super Admin",
     subject: `New program registration · ${packageTitle}`,
-    text: `${pilgrim?.full_name || user.email || "A pilgrim"} registered for ${packageTitle}. Price: ${price > 0 ? money(price) : "to be confirmed"}. Payment plan: ${planLabel}. Review: ${siteUrl}/admin/applications`,
+    text: `${pilgrim?.full_name || user.email || "A pilgrim"} registered for ${packageTitle}. Price: ${price ? money(price) : "to be confirmed"}. Payment plan: ${planLabel}. Review: ${siteUrl}/admin/applications`,
     html: buildRomfawzEmail({
       heading: "New program registration",
       greeting: pilgrim?.full_name || user.email || "A pilgrim",
@@ -264,10 +274,12 @@ export async function recordPilgrimPayment(formData: FormData) {
   const message = String(formData.get("message") || "").trim().slice(0, 500);
   const proofPath = String(formData.get("proof_path") || "");
   const proofHash = String(formData.get("proof_hash") || "");
-  const profile = await supabase.from("pilgrim_profiles").select("status,completion_percent").eq("user_id", user.id).maybeSingle();
-  if (!profile.data || !["pending_approval", "approved"].includes(profile.data.status) || profile.data.completion_percent !== 100) return { ok: false as const, error: "profile_incomplete" };
+  const profile = await supabase.from("pilgrim_profiles").select("form_data").eq("user_id", user.id).maybeSingle();
+  if (!profile.data || !hasBasicPilgrimInformation(profile.data.form_data as PilgrimFormData || {}, user.email)) return { ok: false as const, error: "profile_incomplete" };
   const { data: application } = await supabase.from("applications").select("id,user_id,package_id,packages(title,price)").eq("id", applicationId).eq("user_id", user.id).maybeSingle();
   if (!application) return { ok: false as const, error: "application" };
+  const { data: balance } = await supabase.from("application_balances").select("total_price").eq("application_id", applicationId).maybeSingle();
+  if (!Number(balance?.total_price)) return { ok: false as const, error: "quote_required" };
   const now = Date.now();
   const transferTime = new Date(transferDate).getTime();
   if (!Number.isFinite(amount) || amount <= 0 || amount > 1000000000 || payerName.length < 2 || payerName.length > 120 || !/^\+?[0-9][0-9\s()-]{6,18}$/.test(payerPhone) || (payerEmail && !z.string().email().safeParse(payerEmail).success) || !senderBank || !Number.isFinite(transferTime) || transferTime > now || !/^RMF-\d{4}-\d{5}$/.test(reference) || !proofPath.startsWith(`${user.id}/${applicationId}/`) || !/^[a-f0-9]{64}$/i.test(proofHash)) return { ok: false as const, error: "invalid" };

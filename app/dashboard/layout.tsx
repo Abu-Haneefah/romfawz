@@ -20,5 +20,5 @@ async function PilgrimDashboardFrame({ children }: { children: React.ReactNode }
     supabase.from("notifications").select("id,title,body,entity,entity_id,read_at,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(8),
     supabase.from("notifications").select("id", { count: "exact", head: true }).eq("user_id", user.id).is("read_at", null),
   ]);
-  return <CustomerShell user={{ id: user.id, email: user.email || "", name: String(initial.full_name || profile.full_name || user.email || "Pilgrim"), avatar: signedPhoto?.signedUrl || profile.avatar_url }} completion={pilgrimProfile.completion} profileComplete={complete} notifications={notificationRows || []} unreadNotificationCount={unreadCount || 0}>{children}</CustomerShell>;
+  return <CustomerShell user={{ id: user.id, email: user.email || "", name: String(initial.full_name || profile.full_name || user.email || "Pilgrim"), avatar: signedPhoto?.signedUrl || profile.avatar_url }} completion={pilgrimProfile.completion} profileComplete={complete} basicComplete={pilgrimProfile.basicComplete} notifications={notificationRows || []} unreadNotificationCount={unreadCount || 0}>{children}</CustomerShell>;
 }

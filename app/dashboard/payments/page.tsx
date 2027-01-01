@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, CreditCard } from "lucide-react";
-import { requireCompletePilgrim } from "@/lib/pilgrim";
+import { requireBasicPilgrim } from "@/lib/pilgrim";
 
 const money = (amount: number, currency = "NGN") => new Intl.NumberFormat("en-NG", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
 
 export default async function PilgrimPaymentsPage() {
-  const { supabase, user } = await requireCompletePilgrim();
+  const { supabase, user } = await requireBasicPilgrim();
   const [{ data: applications }, { data: payments }] = await Promise.all([
     supabase.from("applications").select("id,status,package_id,created_at").eq("user_id", user.id).order("created_at", { ascending: false }),
     supabase.from("payments").select("id,application_id,reference,status,amount_declared,amount_confirmed,created_at").eq("user_id", user.id).order("created_at", { ascending: false }),

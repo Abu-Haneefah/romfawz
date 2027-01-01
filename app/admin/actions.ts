@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireSuperAdmin } from "@/lib/admin";
+import { lowestTierPrice, programPricingSchema } from "@/lib/program-pricing";
 import { buildRomfawzEmail, sendBrevoEmail } from "@/lib/notifications";
 
 const asText = (formData: FormData, key: string) => String(formData.get(key) ?? "").trim();
@@ -89,12 +90,20 @@ export async function savePackage(formData: FormData) {
   const type = asText(formData, "type");
   const title = asText(formData, "title");
   const description = asText(formData, "description");
-  const price = Number(asText(formData, "price"));
+  let tiers: unknown;
+  try { tiers = JSON.parse(asText(formData, "tiers") || "[]"); } catch { return { ok: false as const, error: "invalid" }; }
+  const pricing = programPricingSchema.safeParse({ mode: asText(formData, "pricingMode"), tiers });
+  if (!pricing.success) return { ok: false as const, error: "invalid" };
+  const price = pricing.data.mode === "tiers" ? lowestTierPrice(pricing.data.tiers) : pricing.data.mode === "quote" ? 0 : Number(asText(formData, "price"));
   const imageUrl = asText(formData, "image_url");
+  let imageUrls: unknown;
+  try { imageUrls = JSON.parse(asText(formData, "image_urls") || "[]"); } catch { return { ok: false as const, error: "invalid" }; }
+  const gallery = z.array(z.string().url().startsWith("https://")).max(20).safeParse(imageUrls);
+  if (!gallery.success) return { ok: false as const, error: "invalid" };
   const inclusions = asText(formData, "inclusions").split("\n").map((item) => item.trim()).filter(Boolean).slice(0, 12);
-  if (!title || !["hajj", "umrah"].includes(type) || !Number.isFinite(price) || price < 0) return { ok: false as const, error: "invalid" };
+  if (title.length < 4 || description.length < 20 || !["hajj", "umrah", "hotel", "visa", "other"].includes(type) || !Number.isFinite(price) || price < 0 || price >= 10000000000 || (pricing.data.mode === "fixed" && price === 0)) return { ok: false as const, error: "invalid" };
   const entry = {
-    type, title, description, price, currency: "NGN", image_url: imageUrl || null, inclusions,
+    type, title, description, price, currency: "NGN", pricing_mode: pricing.data.mode, pricing_tiers: pricing.data.mode === "tiers" ? pricing.data.tiers : [], image_url: imageUrl || gallery.data[0] || null, image_urls: gallery.data, inclusions,
     start_date: asText(formData, "start_date") || null,
     end_date: asText(formData, "end_date") || null,
     duration_days: Number(asText(formData, "duration_days")) || null,

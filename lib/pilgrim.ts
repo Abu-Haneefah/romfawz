@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { PilgrimDocumentPaths, PilgrimFormData } from "@/lib/pilgrim-profile";
+import { hasBasicPilgrimInformation, type PilgrimDocumentPaths, type PilgrimFormData } from "@/lib/pilgrim-profile";
 
 export async function requirePilgrim() {
   const supabase = await createClient();
@@ -10,8 +10,10 @@ export async function requirePilgrim() {
   if (profile?.role === "super_admin") redirect("/admin");
   if (!profile) redirect("/login?error=configuration");
   const { data: pilgrimProfile } = await supabase.from("pilgrim_profiles").select("form_data,document_paths,completion_percent,status,updated_at,review_note").eq("user_id", user.id).maybeSingle();
+  const formData = (pilgrimProfile?.form_data || {}) as PilgrimFormData;
   return { supabase, user, profile, pilgrimProfile: {
-    formData: (pilgrimProfile?.form_data || {}) as PilgrimFormData,
+    basicComplete: hasBasicPilgrimInformation(formData, user.email),
+    formData,
     documentPaths: (pilgrimProfile?.document_paths || {}) as PilgrimDocumentPaths,
     completion: pilgrimProfile?.completion_percent ?? 0,
     status: pilgrimProfile?.status ?? "draft",
@@ -19,9 +21,9 @@ export async function requirePilgrim() {
   } };
 }
 
-export async function requireCompletePilgrim() {
+export async function requireBasicPilgrim() {
   const pilgrim = await requirePilgrim();
-  if (pilgrim.pilgrimProfile.completion !== 100 || !["pending_approval", "approved"].includes(pilgrim.pilgrimProfile.status)) redirect("/dashboard/profile?required=complete");
+  if (!pilgrim.pilgrimProfile.basicComplete) redirect("/dashboard/profile?required=basic");
   return pilgrim;
 }
 

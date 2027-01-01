@@ -9,7 +9,7 @@ import { AboutSection } from "@/components/landing/AboutSection";
 import { ServicesSection } from "@/components/landing/ServicesSection";
 import { PackagesSection } from "@/components/landing/PackagesSection";
 import { HowItWorksSection } from "@/components/landing/HowItWorksSection";
-import { JourneyCarouselSection } from "@/components/landing/JourneyCarouselSection";
+import { HomeJourneyGallery } from "@/components/landing/LiveJourneyGallery";
 import { FaqSection } from "@/components/landing/FaqSection";
 import { RegisterInterestSection } from "@/components/landing/RegisterInterestSection";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
@@ -21,13 +21,13 @@ export default function Home() {
     <HeroExperience />
     <JourneyBridge />
     <PackagesSection />
+    <HomeJourneyGallery />
     <JourneyExperience />
     <MasjidAlHaramExperience />
     <TrustBar />
     <AboutSection />
     <ServicesSection />
     <HowItWorksSection />
-    <JourneyCarouselSection />
     <FaqSection />
     <RegisterInterestSection />
     <WhatsAppButton />

@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { FileCheck2, FileUp, ShieldCheck } from "lucide-react";
-import { requireCompletePilgrim } from "@/lib/pilgrim";
+import { requireBasicPilgrim } from "@/lib/pilgrim";
 
 const readable = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 export default async function PilgrimDocumentsPage() {
-  const { supabase, user, pilgrimProfile } = await requireCompletePilgrim();
+  const { supabase, user, pilgrimProfile } = await requireBasicPilgrim();
   const docEntries = Object.entries(pilgrimProfile.documentPaths);
   const signed = await Promise.all(docEntries.map(async ([key, path]) => {
     const { data } = await supabase.storage.from("documents").createSignedUrl(path, 60 * 60);

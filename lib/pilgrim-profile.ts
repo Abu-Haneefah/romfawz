@@ -3,6 +3,11 @@ import { z } from "zod";
 export type PilgrimFormData = Record<string, string | boolean>;
 export type PilgrimDocumentPaths = Record<string, string>;
 
+export function hasBasicPilgrimInformation(form: PilgrimFormData, accountEmail?: string | null) {
+  const value = (key: string) => typeof form[key] === "string" ? form[key].trim() : "";
+  return Boolean(value("full_name") && value("nationality") && /^\+?[0-9][0-9\s()-]{6,18}$/.test(value("phone")) && z.string().email().safeParse(value("contact_email") || accountEmail || "").success);
+}
+
 export const pilgrimFormSchema = z.record(z.string(), z.string().max(1200, "Keep this answer under 1200 characters.")).superRefine((form, ctx) => {
   const emails = ["contact_email", "business_email", "next_of_kin_email", "accompanying_male_email"];
   for (const key of emails) if (form[key] && !z.string().email().safeParse(form[key]).success) ctx.addIssue({ code: "custom", path: [key], message: "Enter a valid email address." });

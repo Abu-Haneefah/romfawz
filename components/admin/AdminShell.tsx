@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Activity, Boxes, BriefcaseBusiness, CreditCard, FileCheck2, LayoutDashboard, LifeBuoy, Megaphone, Menu, Settings2, Users, X } from "lucide-react";
+import { Activity, Boxes, BriefcaseBusiness, CreditCard, FileCheck2, Images, LayoutDashboard, LifeBuoy, Megaphone, Menu, Settings2, Users, X } from "lucide-react";
 import { useState } from "react";
 import { AdminProfileMenu } from "@/components/admin/AdminProfileMenu";
 import { AdminToast } from "@/components/admin/AdminToast";
@@ -12,6 +12,7 @@ import { AdminNotifications, type AdminNotificationItem } from "@/components/adm
 
 const nav = [
   ["Overview", "/admin", LayoutDashboard], ["Payments", "/admin/payments", CreditCard], ["Programs", "/admin/packages", BriefcaseBusiness],
+  ["Homepage gallery", "/admin/gallery", Images],
   ["Pilgrims", "/admin/customers", Users], ["Applications", "/admin/applications", FileCheck2], ["Documents", "/admin/documents", Boxes],
   ["Leads / Interest", "/admin/leads", LifeBuoy], ["Announcements", "/admin/announcements", Megaphone], ["Activity log", "/admin/activity", Activity], ["Settings", "/admin/settings/bank-accounts", Settings2],
 ] as const;

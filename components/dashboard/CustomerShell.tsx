@@ -11,7 +11,7 @@ import { CustomerProfileMenu } from "@/components/dashboard/CustomerProfileMenu"
 import { CustomerNotifications, type CustomerNotificationItem } from "@/components/dashboard/CustomerNotifications";
 import { useToast } from "@/components/ui/ToastProvider";
 
-type Props = { children: React.ReactNode; user: { id: string; email: string; name: string; avatar: string | null }; completion: number; profileComplete: boolean; notifications: CustomerNotificationItem[]; unreadNotificationCount: number };
+type Props = { children: React.ReactNode; user: { id: string; email: string; name: string; avatar: string | null }; completion: number; profileComplete: boolean; basicComplete: boolean; notifications: CustomerNotificationItem[]; unreadNotificationCount: number };
 const nav = [
   { label: "Overview", href: "/dashboard", Icon: LayoutDashboard, min: 0 },
   { label: "Profile & Passport", href: "/dashboard/profile", Icon: CircleUserRound, min: 0 },
@@ -23,7 +23,7 @@ const nav = [
   { label: "Support", href: "/dashboard/support", Icon: LifeBuoy, min: 0 },
 ];
 
-export function CustomerShell({ children, user, completion, profileComplete, notifications, unreadNotificationCount }: Props) {
+export function CustomerShell({ children, user, completion, profileComplete, basicComplete, notifications, unreadNotificationCount }: Props) {
   const pathname = usePathname();
   const router = useRouter();
   const toast = useToast();
@@ -43,9 +43,9 @@ export function CustomerShell({ children, user, completion, profileComplete, not
       <div className="flex h-[76px] items-center justify-between border-b border-white/10 px-6"><Link href="/dashboard" aria-label="Romfawz pilgrim dashboard" className="relative h-10 w-32"><Image src="/romfawz-logo-original.png" alt="Romfawz" fill sizes="128px" className="object-contain object-left" /></Link><button type="button" aria-label="Close menu" onClick={() => setMenuOpen(false)} className="rounded-lg p-2 text-white/65 hover:bg-white/10 lg:hidden"><X size={19} /></button></div>
       <div className="px-5 pb-2 pt-7 text-[10px] font-bold uppercase tracking-[.2em] text-[#c79e49]">Pilgrim workspace</div>
       <nav aria-label="Pilgrim navigation" className="flex-1 space-y-1 overflow-y-auto px-3 py-2">{nav.map(({ label, href, Icon, min }) => {
-        const locked = completion < min || (min >= 100 && !profileComplete);
+        const locked = min > 0 && !basicComplete;
         const active = href === "/dashboard" ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
-        return locked ? <div key={href} aria-disabled="true" title={`Complete your profile to at least ${min}% to unlock ${label.toLowerCase()}.`} className="flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-[13px] font-medium text-white/30"><Icon size={16} strokeWidth={1.8} />{label}<ShieldAlert size={13} className="ml-auto" /></div> : <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={active ? "page" : undefined} className={`flex min-h-11 items-center gap-3 rounded-xl border px-3.5 text-[13px] font-medium transition ${active ? "border-[#e3a92f]/25 bg-[#e3a92f]/15 text-[#f4d17b] shadow-[inset_3px_0_0_#e3a92f]" : "border-transparent text-white/65 hover:bg-white/[.06] hover:text-white"}`}><Icon size={16} strokeWidth={1.8} />{label}{href === "/dashboard/notifications" && <Bell size={13} className="ml-auto text-[#e3a92f]" />}</Link>;
+        return locked ? <div key={href} aria-disabled="true" title={`Save your basic information to unlock ${label.toLowerCase()}.`} className="flex min-h-11 items-center gap-3 rounded-xl px-3.5 text-[13px] font-medium text-white/30"><Icon size={16} strokeWidth={1.8} />{label}<ShieldAlert size={13} className="ml-auto" /></div> : <Link key={href} href={href} onClick={() => setMenuOpen(false)} aria-current={active ? "page" : undefined} className={`flex min-h-11 items-center gap-3 rounded-xl border px-3.5 text-[13px] font-medium transition ${active ? "border-[#e3a92f]/25 bg-[#e3a92f]/15 text-[#f4d17b] shadow-[inset_3px_0_0_#e3a92f]" : "border-transparent text-white/65 hover:bg-white/[.06] hover:text-white"}`}><Icon size={16} strokeWidth={1.8} />{label}{href === "/dashboard/notifications" && <Bell size={13} className="ml-auto text-[#e3a92f]" />}</Link>;
       })}</nav>
       <div className="border-t border-white/10 p-3"><Link href="/dashboard/profile" className="flex items-center gap-3 rounded-xl p-2 transition hover:bg-white/[.06]"><span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#69462a] text-xs font-semibold text-[#f6d783]">{user.avatar ? <Image src={user.avatar} alt="" fill sizes="36px" unoptimized className="object-cover" /> : user.name.slice(0, 1).toUpperCase()}</span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-semibold text-white">{user.name}</span><span className="mt-0.5 block text-[10px] text-white/45">Pilgrim account</span></span></Link><button type="button" onClick={() => setShowLogout(true)} className="mt-1 flex min-h-9 w-full items-center gap-2 rounded-lg px-3 text-[11px] text-white/60 transition hover:bg-white/[.06] hover:text-white"><LogOut size={14} /> Sign out</button></div>
     </aside>

@@ -4,7 +4,7 @@ import Image from "next/image";
 import { ImagePlus, LoaderCircle, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 
-export function CloudinaryImageUpload({ initialUrl = "", onUploaded, purpose = "program" }: { initialUrl?: string; onUploaded?: (url: string) => void; purpose?: "program" | "profile" }) {
+export function CloudinaryImageUpload({ initialUrl = "", onUploaded, purpose = "program" }: { initialUrl?: string; onUploaded?: (url: string) => void; purpose?: "program" | "profile" | "gallery" }) {
   const input = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState(initialUrl);
   const [preview, setPreview] = useState(initialUrl);
@@ -20,7 +20,7 @@ export function CloudinaryImageUpload({ initialUrl = "", onUploaded, purpose = "
     setPreview(URL.createObjectURL(file));
     setBusy(true);
     try {
-      const signing = await fetch("/api/admin/cloudinary-sign", { method: "POST" });
+      const signing = await fetch(`/api/admin/cloudinary-sign${purpose === "gallery" ? "?folder=gallery" : ""}`, { method: "POST" });
       const signed = await signing.json();
       if (!signing.ok) throw new Error(signed.error || "Unable to prepare image upload.");
       const form = new FormData();

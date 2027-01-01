@@ -2,10 +2,10 @@ import Link from "next/link";
 import { Bell, CheckCircle2, Megaphone } from "lucide-react";
 import { MarkAllNotificationsButton } from "@/components/dashboard/MarkAllNotificationsButton";
 import { markPilgrimNotificationRead } from "@/app/dashboard/actions";
-import { requirePilgrimProgress } from "@/lib/pilgrim";
+import { requireBasicPilgrim } from "@/lib/pilgrim";
 
 export default async function PilgrimAnnouncementsPage() {
-  const { supabase, user } = await requirePilgrimProgress(50);
+  const { supabase, user } = await requireBasicPilgrim();
   const [{ data: notifications }, { data: announcements }] = await Promise.all([
     supabase.from("notifications").select("id,title,body,entity,entity_id,read_at,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(100),
     supabase.from("announcements").select("id,title,body,created_at").order("created_at", { ascending: false }).limit(30),

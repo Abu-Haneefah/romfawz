@@ -21,7 +21,7 @@ export function PackageEditDialog({ program }: { program: PackageFormValues }) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  const formKey = `${program.id}:${program.title}:${program.price}:${program.is_active}`;
+  const formKey = `${program.id}:${program.title}:${program.price}:${program.pricingMode}:${JSON.stringify(program.tiers)}:${program.is_active}`;
 
   return <>
     <button type="button" onClick={() => setOpen(true)} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#e5d8c7] px-3 py-2 text-[11px] font-semibold text-[#705b48] transition hover:bg-[#faf7f1]"><Pencil size={13} /> Edit</button>

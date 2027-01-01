@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { ArrowRight, FileCheck2 } from "lucide-react";
-import { requireCompletePilgrim } from "@/lib/pilgrim";
+import { requireBasicPilgrim } from "@/lib/pilgrim";
 
 export default async function PilgrimApplicationsPage() {
-  const { supabase, user } = await requireCompletePilgrim();
+  const { supabase, user } = await requireBasicPilgrim();
   const { data, error } = await supabase.from("applications").select("id,status,created_at,package_id").eq("user_id", user.id).order("created_at", { ascending: false });
   const packageIds = [...new Set((data ?? []).map((item) => item.package_id).filter((id): id is string => Boolean(id)))];
   const { data: packages } = packageIds.length ? await supabase.from("packages").select("id,title").in("id", packageIds) : { data: [] };
