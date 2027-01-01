@@ -8,7 +8,7 @@ type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ register
 export default async function DashboardProgramDetails({ params, searchParams }: Props) {
   const [{ supabase, user, pilgrimProfile }, { id }, query] = await Promise.all([requireBasicPilgrim(), params, searchParams]);
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const { data } = await supabase.from("packages").select("id,type,title,description,price,currency,pricing_mode,pricing_tiers,image_urls,start_date,end_date,duration_days,capacity,inclusions,image_url").eq("id", id).eq("is_active", true).maybeSingle();
+  const { data } = await supabase.from("packages").select("id,type,title,description,price,currency,pricing_mode,pricing_tiers,discount_percent,original_price,image_urls,start_date,end_date,duration_days,capacity,inclusions,image_url").eq("id", id).eq("is_active", true).maybeSingle();
   if (!data) notFound();
   const program: ProgramDetails = {
     ...data,

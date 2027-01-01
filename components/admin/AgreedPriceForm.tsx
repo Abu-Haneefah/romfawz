@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { setApplicationPrice } from "@/app/admin/application-price";
 import { useToast } from "@/components/ui/ToastProvider";
+import { NairaInput } from "@/components/ui/NairaInput";
 
 export function AgreedPriceForm({ id }: { id: string }) {
   const [amount, setAmount] = useState("");
@@ -12,7 +13,7 @@ export function AgreedPriceForm({ id }: { id: string }) {
   const toast = useToast();
   const router = useRouter();
   return <div className="space-y-2">
-    <label className="block text-xs font-semibold">Agreed price (NGN)<input type="number" min="0.01" step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} className="mt-1 h-10 w-full rounded-lg border border-[#e5d8c7] px-3" /></label>
+    <div className="text-xs font-semibold">Agreed price (NGN)<NairaInput value={amount} onChange={setAmount} className="mt-1 h-10 rounded-lg border border-[#e5d8c7]" /></div>
     {confirm ? <div className="flex flex-wrap gap-2"><button type="button" disabled={pending} onClick={() => startTransition(async () => {
       try {
         const result = await setApplicationPrice(id, amount);

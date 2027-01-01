@@ -1,5 +1,20 @@
 import { z } from "zod";
 
+export function discountedPrice(price: number, percent: number) {
+  return Math.round(price * (100 - percent)) / 100;
+}
+
+export function formatAmountInput(value: string) {
+  const clean = value.replace(/,/g, "").replace(/[^\d.]/g, "");
+  const [whole, ...fraction] = clean.split(".");
+  const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  return fraction.length ? `${grouped}.${fraction.join("").slice(0, 2)}` : grouped;
+}
+
+export function formatNaira(value: number) {
+  return `₦${new Intl.NumberFormat("en-NG", { maximumFractionDigits: 2 }).format(value)}`;
+}
+
 export const programTierSchema = z.object({
   name: z.string().trim().min(1, "Enter a package name.").max(80),
   rooms: z.array(z.object({

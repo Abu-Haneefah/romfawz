@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireSuperAdmin } from "@/lib/admin";
-import { lowestTierPrice, programPricingSchema } from "@/lib/program-pricing";
+import { discountedPrice, lowestTierPrice, programPricingSchema } from "@/lib/program-pricing";
 import { buildRomfawzEmail, sendBrevoEmail } from "@/lib/notifications";
 
 const asText = (formData: FormData, key: string) => String(formData.get(key) ?? "").trim();
@@ -94,7 +94,11 @@ export async function savePackage(formData: FormData) {
   try { tiers = JSON.parse(asText(formData, "tiers") || "[]"); } catch { return { ok: false as const, error: "invalid" }; }
   const pricing = programPricingSchema.safeParse({ mode: asText(formData, "pricingMode"), tiers });
   if (!pricing.success) return { ok: false as const, error: "invalid" };
-  const price = pricing.data.mode === "tiers" ? lowestTierPrice(pricing.data.tiers) : pricing.data.mode === "quote" ? 0 : Number(asText(formData, "price"));
+  const discountInput = asText(formData, "discountPercent") || "0";
+  const discount = Number(discountInput);
+  if (!/^\d+(\.\d{1,2})?$/.test(discountInput) || !Number.isFinite(discount) || discount < 0 || discount >= 100 || (pricing.data.mode === "quote" && discount > 0)) return { ok: false as const, error: "invalid" };
+  const originalPrice = pricing.data.mode === "tiers" ? lowestTierPrice(pricing.data.tiers) : pricing.data.mode === "quote" ? 0 : Number(asText(formData, "price"));
+  const price = discountedPrice(originalPrice, discount);
   const imageUrl = asText(formData, "image_url");
   let imageUrls: unknown;
   try { imageUrls = JSON.parse(asText(formData, "image_urls") || "[]"); } catch { return { ok: false as const, error: "invalid" }; }
@@ -104,6 +108,7 @@ export async function savePackage(formData: FormData) {
   if (title.length < 4 || description.length < 20 || !["hajj", "umrah", "hotel", "visa", "other"].includes(type) || !Number.isFinite(price) || price < 0 || price >= 10000000000 || (pricing.data.mode === "fixed" && price === 0)) return { ok: false as const, error: "invalid" };
   const entry = {
     type, title, description, price, currency: "NGN", pricing_mode: pricing.data.mode, pricing_tiers: pricing.data.mode === "tiers" ? pricing.data.tiers : [], image_url: imageUrl || gallery.data[0] || null, image_urls: gallery.data, inclusions,
+    discount_percent: discount, original_price: discount > 0 ? originalPrice : null,
     start_date: asText(formData, "start_date") || null,
     end_date: asText(formData, "end_date") || null,
     duration_days: Number(asText(formData, "duration_days")) || null,

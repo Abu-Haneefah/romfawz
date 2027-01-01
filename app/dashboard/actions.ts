@@ -6,7 +6,7 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { buildRomfawzEmail, getAdminRecipientEmails, sendBrevoEmail } from "@/lib/notifications";
 import { getPilgrimCompletion, hasBasicPilgrimInformation, isPilgrimProfileComplete, pilgrimFormSchema, type PilgrimDocumentPaths, type PilgrimFormData } from "@/lib/pilgrim-profile";
-import { programPricingSchema } from "@/lib/program-pricing";
+import { discountedPrice, programPricingSchema } from "@/lib/program-pricing";
 
 const clean = (value: unknown) => typeof value === "string" ? value.trim() : value;
 
@@ -93,7 +93,7 @@ export async function createPilgrimApplication(packageId: string, paymentPlan: "
   const { data: profile } = await supabase.from("pilgrim_profiles").select("form_data").eq("user_id", user.id).maybeSingle();
   if (!profile || !hasBasicPilgrimInformation(profile.form_data as PilgrimFormData || {}, user.email)) return { ok: false as const, error: "profile_incomplete" };
   if (!["full", "installments"].includes(paymentPlan) || (paymentPlan === "installments" && (!Number.isInteger(installmentCount) || installmentCount < 2 || installmentCount > 12))) return { ok: false as const, error: "payment_plan" };
-  const { data: pkg } = await supabase.from("packages").select("id,is_active,capacity,title,type,price,currency,start_date,end_date,duration_days,inclusions,image_url,pricing_mode,pricing_tiers").eq("id", packageId).maybeSingle();
+  const { data: pkg } = await supabase.from("packages").select("id,is_active,capacity,title,type,price,currency,start_date,end_date,duration_days,inclusions,image_url,pricing_mode,pricing_tiers,discount_percent,original_price").eq("id", packageId).maybeSingle();
   if (!pkg?.is_active) return { ok: false as const, error: "package_unavailable" };
   let agreedPrice: number | null = pkg.pricing_mode === "quote" ? null : Number(pkg.price);
   if (pkg.pricing_mode === "tiers") {
@@ -101,7 +101,7 @@ export async function createPilgrimApplication(packageId: string, paymentPlan: "
     const tier = tiers.success ? tiers.data.tiers.find((item) => item.name === selection?.tier) : undefined;
     const room = tier?.rooms.find((item) => item.label === selection?.room);
     if (!room) return { ok: false as const, error: "package_option" };
-    agreedPrice = Number(room.price);
+    agreedPrice = discountedPrice(Number(room.price), Number(pkg.discount_percent || 0));
   }
   if (pkg.pricing_mode !== "quote" && !agreedPrice) return { ok: false as const, error: "quote_required" };
   if (pkg.capacity) {

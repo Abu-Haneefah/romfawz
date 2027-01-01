@@ -15,7 +15,7 @@ async function getProgram(id: string): Promise<ProgramDetails | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
   try {
     const supabase = await createClient();
-    const { data } = await supabase.from("packages").select("id,type,title,description,price,currency,pricing_mode,pricing_tiers,image_urls,start_date,end_date,duration_days,capacity,inclusions,image_url").eq("id", id).eq("is_active", true).maybeSingle();
+    const { data } = await supabase.from("packages").select("id,type,title,description,price,currency,pricing_mode,pricing_tiers,discount_percent,original_price,image_urls,start_date,end_date,duration_days,capacity,inclusions,image_url").eq("id", id).eq("is_active", true).maybeSingle();
     if (!data) return null;
     return {
       ...data,

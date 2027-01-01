@@ -15,7 +15,7 @@ async function LivePackages() {
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     try {
       const supabase = await createClient();
-      const { data } = await supabase.from("packages").select("id,type,title,description,price,currency,pricing_mode,pricing_tiers,start_date,end_date,duration_days,inclusions,image_url").eq("is_active", true).order("start_date", { ascending: true, nullsFirst: false });
+      const { data } = await supabase.from("packages").select("id,type,title,description,price,currency,pricing_mode,pricing_tiers,discount_percent,original_price,start_date,end_date,duration_days,inclusions,image_url").eq("is_active", true).order("start_date", { ascending: true, nullsFirst: false });
       if (data?.length) packages = data.map((item) => ({
         id: item.id,
         type: item.type,
@@ -25,7 +25,7 @@ async function LivePackages() {
         duration: item.duration_days ? `${item.duration_days} days` : item.start_date && item.end_date ? `${item.start_date} – ${item.end_date}` : "Dates shared on enquiry",
         image_url: item.image_url || (item.type === "hajj" ? siteMedia.goldenFlight.src : siteMedia.lodging.src),
         inclusions: Array.isArray(item.inclusions) ? item.inclusions.filter((value): value is string => typeof value === "string") : [],
-        price: Number(item.price), currency: item.currency || "NGN",
+        price: Number(item.price), currency: item.currency || "NGN", discountPercent: Number(item.discount_percent || 0), originalPrice: Number(item.original_price || 0),
       }));
       else if (data && data.length === 0) packages = [];
     } catch { /* Keep the preview packages visible until Supabase is configured. */ }
